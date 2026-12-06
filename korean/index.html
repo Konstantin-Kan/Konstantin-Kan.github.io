@@ -17,15 +17,16 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 .ko{font-family:"Noto Sans KR",sans-serif}
-main{max-width:620px;margin:0 auto;padding:18px 16px}
+main{max-width:620px;transition:max-width .2s}main.wide{max-width:920px}
+main{margin:0 auto;padding:18px 16px}
 h1{font-size:30px;line-height:1.1;margin:6px 0 4px;text-wrap:balance}
 h2{font-size:21px;margin:26px 0 8px}
 p{margin:6px 0}.mut{color:var(--mut);font-size:14px}
-nav{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:5}
+nav{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);z-index:5}
 nav button{background:none;border:0;color:var(--mut);font:600 13px Inter,sans-serif;padding:10px 2px 14px;min-height:60px;cursor:pointer}
 nav button b{display:block;font:700 20px "Noto Sans KR";color:inherit}
 nav button.on{color:var(--red)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer}
 .btn.main{background:var(--red);border-color:var(--red);color:#fff}
 .btn:focus-visible,nav button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.row .btn{flex:1 1 120px}
@@ -46,6 +47,8 @@ nav button.on{color:var(--red)}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opts .btn{font-size:20px;min-height:58px}
 .opts .btn.right{background:var(--ok);color:#fff;border-color:var(--ok)}.opts .btn.wrong{background:var(--red);color:#fff;border-color:var(--red)}
 input[type=text]{width:100%;font:22px "Noto Sans KR",sans-serif;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+canvas.pad.big{height:clamp(260px,48vh,560px)}
+.vbar{position:fixed;inset:0 0 auto 0;z-index:9;background:#14161a;color:#fff;padding:14px 16px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}.vbar b{color:#ffb4b9}.vbar button{margin-top:8px;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:#14161a;font:600 14px Inter}
 canvas.pad{width:100%;height:280px;background:var(--card);border-radius:18px;touch-action:none;display:block}
 .list{border-top:1px solid var(--line)}
 .li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -66,6 +69,7 @@ a{color:var(--red)}
  <button data-v="hangul"><b>한글</b>Буквы</button>
  <button data-v="words"><b>단어</b>Слова</button>
  <button data-v="voice"><b>말</b>Голос</button>
+ <button data-v="write"><b>쓰기</b>Пропись</button>
  <button data-v="plan"><b>계획</b>План</button>
 </nav>
 <script>
@@ -841,10 +845,16 @@ const due=()=>W.filter(w=>S.c[w.id]&&S.c[w.id].due<=Date.now());
 const newLeft=()=>{const d=S.days[today()];return Math.max(0,S.newPerDay-(d?d.n:0))};
 
 /* ---------- ГОЛОС: озвучка ---------- */
-let voice=null;
-function pickVoice(){const v=speechSynthesis.getVoices().filter(x=>/^ko/i.test(x.lang));voice=v.find(x=>/Yuna|Юна|Sora|Heami/i.test(x.name))||v.find(x=>/Google/i.test(x.name))||v[0]||null}
+let voice=null,voicesN=0;
+function pickVoice(){const all=speechSynthesis.getVoices();voicesN=all.length;const v=all.filter(x=>/^ko/i.test(x.lang)||/korean|корей|한국/i.test(x.name));voice=v.find(x=>/Yuna|Юна|Sora|Heami/i.test(x.name))||v.find(x=>/Google/i.test(x.name))||v[0]||null}
 if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(t,rate){if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ko-KR";if(voice)u.voice=voice;u.rate=rate||0.85;speechSynthesis.speak(u)}
+function noVoice(){if(document.querySelector(".vbar"))return;const d=document.createElement("div");d.className="vbar";d.innerHTML=`<b>На этом устройстве нет корейского голоса, поэтому озвучка молчит.</b><br>
+ iPhone и iPad: Настройки → Универсальный доступ → Устный контент → Голоса → Корейский → скачай голос «Юна» (Yuna).<br>
+ Android: в Настройках найди через поиск «Синтез речи» → движок Google → шестерёнка → Установить голосовые данные → Корейский.<br>
+ Windows: Параметры → Время и язык → Речь → Добавить голоса → Корейский.<br>Потом закрой и заново открой эту страницу.<br><button type="button">Понятно</button>`;d.querySelector("button").onclick=()=>d.remove();document.body.appendChild(d)}
+function say(t,rate,onend){if(!("speechSynthesis" in window)){noVoice();return}if(!voice)pickVoice();
+ if(!voice&&voicesN>0){noVoice();return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ko-KR";if(voice)u.voice=voice;u.rate=rate||0.85;if(onend)u.onend=onend;speechSynthesis.speak(u)}
 
 /* ---------- ГОЛОС: распознавание и сравнение ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -881,7 +891,7 @@ function grade(id,q){const c=S.c[id]||{ef:2.5,iv:0,n:0,due:0};
 
 /* ---------- ЭКРАНЫ ---------- */
 const app=document.getElementById("app");let view="today",queue=[],cur=null,mode="";
-function go(v){view=v;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));R[v]();window.scrollTo(0,0);try{history.replaceState(null,"","#"+v)}catch(e){}}
+function go(v){view=v;app.classList.toggle("wide",v==="write");document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));R[v]();window.scrollTo(0,0);try{history.replaceState(null,"","#"+v)}catch(e){}}
 
 const R={};
 R.today=()=>{const d=due().length,nl=newLeft(),t=S.days[today()]||{r:0,n:0,v:0};
@@ -890,7 +900,8 @@ R.today=()=>{const d=due().length,nl=newLeft(),t=S.days[today()]||{r:0,n:0,v:0};
  <div class="step"><b class="t">1 · Карточки</b><div>Повтори старые слова и возьми новые. Каждое слово скажи вслух в микрофон.<div class="row"><button class="btn main" id="goCards">Начать карточки</button></div></div></div>
  <div class="step"><b class="t">2 · Голос</b><div>Шэдоуинг: слушаешь фразу и сразу повторяешь за диктором, с той же скоростью и интонацией. Хватит 5 фраз.<div class="row"><button class="btn" data-go="voice">К фразам</button></div></div></div>
  <div class="step"><b class="t">3 · Диктант</b><div>Слышишь слово и пишешь его по-корейски. Нужна корейская клавиатура.<div class="row"><button class="btn" id="goDict">Диктант</button></div></div></div>
- <div class="step"><b class="t">4 · Живая речь</b><div>На заводе скажи корейцам 2–3 фразы из выученных. Это самая сильная практика, её не заменит ни одно приложение.</div></div>
+ <div class="step"><b class="t">4 · Пропись</b><div>Пишешь слова и фразы от руки, пальцем или стилусом на планшете. Так рука запоминает написание.<div class="row"><button class="btn" data-go="write">Пропись</button></div></div></div>
+ <div class="step"><b class="t">5 · Живая речь</b><div>На заводе скажи корейцам 2–3 фразы из выученных. Это самая сильная практика, её не заменит ни одно приложение.</div></div>
  <p class="mut">Сегодня: повторов ${t.r}, новых ${t.n}, попыток голосом ${t.v}. Выучено слов: ${learned().length} из ${W.length}.</p>`;
  document.getElementById("goCards").onclick=()=>startCards();document.getElementById("goDict").onclick=()=>startDict()};
 
@@ -902,7 +913,7 @@ function nextCard(){
  <div class="card">${isNew?'<span class="seal">новое</span>':""}<div class="big ko">${esc(cur.ko)}</div>
   <div id="back" class="${isNew?"":"hide"}"><div class="tr ${S.showTr?"":"hide"}">${esc(cur.tr)}</div><div class="ru">${esc(cur.ru)}</div>
   ${cur.ex?`<div class="ex"><div class="ko">${esc(cur.ex)}</div><div class="mut">${esc(cur.exru)}</div></div>`:""}</div></div>
- <div class="row"><button class="btn" id="pl">▶ Слушать</button><button class="btn" id="sl">Медленно</button>${cur.ex?'<button class="btn" id="pe">▶ Пример</button>':""}</div>
+ <div class="row"><button class="btn" id="pl">▶ Слушать</button><button class="btn" id="sl">▶ Медленно</button>${cur.ex?'<button class="btn" id="pe">▶ Пример</button>':""}</div>
  <div class="row"><button class="btn main" id="mic">Сказать вслух</button></div><div id="out"></div>
  <div id="act">${isNew?"":'<div class="row"><button class="btn main" id="show">Показать перевод</button></div>'}</div>
  <div id="gr" class="${isNew?"":"hide"}"><p class="mut">${isNew?"Новое слово: послушай, скажи вслух, потом нажми «Запомнил».":"Как вспомнил?"}</p>
@@ -919,7 +930,7 @@ function startDict(){const pool=learned();if(pool.length<3){app.innerHTML=`<h1>�
  queue=pool.sort(()=>Math.random()-.5).slice(0,8);nextDict()}
 function nextDict(){if(!queue.length){go("today");return}cur=queue.shift();
  app.innerHTML=`<h1>Диктант</h1><p class="mut">Послушай и напиши по-корейски. Подсказка: ${esc(cur.ru)}</p>
- <div class="row"><button class="btn main" id="pl">▶ Слушать</button><button class="btn" id="sl">Медленно</button></div>
+ <div class="row"><button class="btn main" id="pl">▶ Слушать</button><button class="btn" id="sl">▶ Медленно</button></div>
  <form id="f"><input type="text" id="in" autocomplete="off" autocapitalize="off" lang="ko" placeholder="Пиши здесь…"><div class="row"><button class="btn main">Проверить</button><button class="btn" type="button" id="sk">Не знаю</button></div></form><div id="out"></div>`;
  const $=id=>document.getElementById(id);say(cur.ko);$("pl").onclick=()=>say(cur.ko);$("sl").onclick=()=>say(cur.ko,0.55);
  const show=(ok,txt)=>{$("out").className="res "+(ok?"good":"bad");$("out").innerHTML=`${txt}<br>Правильно: <b class="ko" style="font-size:24px">${esc(cur.ko)}</b> — ${esc(cur.tr)}<div class="row"><button class="btn main" id="nx">Дальше</button></div>`;$("nx").onclick=nextDict;$("nx").focus();if(!ok)grade(cur.id,1)};
@@ -964,6 +975,38 @@ function pad(hb){const list=[...CONS,...VOW];let i=0;
  document.getElementById("nx").onclick=()=>{i=(i+1)%list.length;paint();say(list[i][2],0.7)};document.getElementById("pv").onclick=()=>{i=(i-1+list.length)%list.length;paint();say(list[i][2],0.7)};
  document.fonts.ready.then(paint)}
 
+/* ---------- ПРОПИСЬ СЛОВ И ФРАЗ ---------- */
+let wMode="word",wGhost=true,wi=0,wList=[],wOwn=false,pen=false;
+function wPool(){const base=learned().filter(w=>wMode==="word"||w.ex);wOwn=base.length>=5;return wOwn?base:W.filter(w=>wMode==="word"||w.ex).slice(0,30)}
+R.write=()=>{wList=wPool();if(wi>=wList.length)wi=0;const w=wList[wi];const ko=wMode==="word"?w.ko:w.ex,ru=wMode==="word"?w.ru:w.exru;
+ app.innerHTML=`<h1>Пропись</h1><p class="mut">Пиши от руки пальцем или стилусом. Сначала обводи по бледному образцу, потом включи «По памяти» и сверяй. Если пишешь стилусом, касания ладонью не мешают.</p>
+ <div class="chips"><button class="chip ${wMode==="word"?"on":""}" data-m="word">Слова</button><button class="chip ${wMode==="phrase"?"on":""}" data-m="phrase">Фразы</button><span style="width:10px"></span><button class="chip ${wGhost?"on":""}" data-g="1">С образцом</button><button class="chip ${wGhost?"":"on"}" data-g="0">По памяти</button></div>
+ <div class="res" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between"><div><b style="font-size:19px">${esc(ru)}</b><div class="mut">${wi+1} из ${wList.length} · ${wOwn?"из твоих выученных слов":"первые слова из списка: ты пока выучил меньше 5 слов"}</div></div><div class="row" style="margin:0"><button class="btn" id="pl">▶ Слушать</button><button class="btn" id="sl">▶ Медленно</button></div></div>
+ <canvas class="pad big" id="cv"></canvas>
+ <div class="row"><button class="btn" id="cl">Стереть</button><button class="btn main" id="ans">Сверить</button><button class="btn" id="nx">Дальше →</button></div><div id="out"></div>`;
+ const $=id=>document.getElementById(id),cv=$("cv"),x=cv.getContext("2d");let draw=false,W0=0,H0=0,last=null;
+ const ghostText=alpha=>{x.save();x.fillStyle=`rgba(205,46,58,${alpha})`;x.textAlign="center";x.textBaseline="middle";
+  const fit=(t,f)=>{x.font=`700 ${f}px "Noto Sans KR"`;return x.measureText(t).width<=W0*.92};
+  let fs=Math.min(H0*.62,260),lines=[ko];while(!fit(ko,fs)&&fs>56)fs-=4;
+  if(!fit(ko,fs)&&ko.includes(" ")){const ws=ko.split(" ");let best=1,bd=1e9;for(let k=1;k<ws.length;k++){const d=Math.abs(ws.slice(0,k).join(" ").length-ws.slice(k).join(" ").length);if(d<bd){bd=d;best=k}}
+   lines=[ws.slice(0,best).join(" "),ws.slice(best).join(" ")];fs=Math.min(H0*.36,200);while(!lines.every(t=>fit(t,fs))&&fs>20)fs-=3}
+  else while(!fit(ko,fs)&&fs>20)fs-=3;
+  x.font=`700 ${fs}px "Noto Sans KR"`;lines.forEach((t,k)=>x.fillText(t,W0/2,H0/2+(k-(lines.length-1)/2)*fs*1.15));x.restore()};
+ const paint=()=>{const r=cv.getBoundingClientRect(),dp=devicePixelRatio||1;W0=r.width;H0=r.height;cv.width=W0*dp;cv.height=H0*dp;x.setTransform(dp,0,0,dp,0,0);if(wGhost)ghostText(.16);x.lineCap="round";x.lineJoin="round";x.strokeStyle=getComputedStyle(document.body).color};
+ const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ cv.onpointerdown=e=>{if(e.pointerType==="pen")pen=true;if(pen&&e.pointerType==="touch")return;last=pos(e);draw=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+ cv.onpointermove=e=>{if(!draw||!last||(pen&&e.pointerType==="touch"))return;const p=pos(e);x.lineWidth=Math.max(4,H0/45)*(e.pointerType==="pen"&&e.pressure?0.6+e.pressure:1);x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();last=p};
+ cv.onpointerup=cv.onpointercancel=()=>{draw=false};
+ document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{wMode=b.dataset.m;wi=0;R.write()});
+ document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{wGhost=b.dataset.g==="1";R.write()});
+ $("pl").onclick=()=>say(ko,0.85);$("sl").onclick=()=>say(ko,0.55);$("cl").onclick=()=>{paint();$("out").innerHTML=""};
+ $("nx").onclick=()=>{wi=(wi+1)%wList.length;R.write()};
+ $("ans").onclick=()=>{ghostText(.35);say(ko,0.8);const graded=wMode==="word"&&S.c[w.id];
+  $("out").innerHTML=`<div class="res"><div class="ko" style="font-size:26px;font-weight:700">${esc(ko)}</div>${wMode==="word"?`<div class="mut">${esc(w.tr)}</div>`:""}<p>Красный образец наложен на твою запись. Сравни каждую букву.</p><div class="row">${graded?'<button class="btn" data-wq="1">Ошибся</button><button class="btn main" data-wq="2">Написал верно</button>':'<button class="btn main" data-wq="-1">Дальше</button>'}</div></div>`;
+  document.querySelectorAll("[data-wq]").forEach(b=>b.onclick=()=>{const q=+b.dataset.wq;if(q>=0){grade(w.id,q);mark("r")}wi=(wi+1)%wList.length;R.write()})};
+ document.fonts.ready.then(paint);
+ if(R._wro)R._wro.disconnect();R._wro=new ResizeObserver(()=>{if(Math.abs(cv.getBoundingClientRect().width-W0)>2)paint()});R._wro.observe(cv)};
+
 /* ---------- СЛОВА ---------- */
 let topic="Все";
 R.words=()=>{const topics=["Все",...new Set(W.map(w=>w.topic))];const ws=W.filter(w=>topic==="Все"||w.topic===topic);
@@ -983,13 +1026,13 @@ let vi=0;
 R.voice=()=>{const ph=W.filter(w=>w.ex);const pool=learned().filter(w=>w.ex);const list=pool.length>=5?pool:ph;if(vi>=list.length)vi=0;const p=list[vi];
  app.innerHTML=`<h1>Голос: шэдоуинг</h1><p class="mut">Слушаешь фразу → сразу повторяешь вместе с диктором, как эхо → записываешь себя и сравниваешь. ${pool.length>=5?"Фразы из твоих выученных слов.":"Пока фразы из общего списка: выучишь 5 слов — появятся твои."}</p>
  <div class="card"><span class="seal">${vi+1} / ${list.length}</span><div class="ko" style="font-size:clamp(26px,7vw,38px);font-weight:700;line-height:1.3">${esc(p.ex)}</div><div class="ru">${esc(p.exru)}</div></div>
- <div class="row"><button class="btn main" id="pl">▶ Обычно</button><button class="btn" id="sl">Медленно</button><button class="btn" id="rp">3 раза</button></div>
+ <div class="row"><button class="btn main" id="pl">▶ Слушать</button><button class="btn" id="sl">▶ Медленно</button><button class="btn" id="rp">3 раза</button></div>
  <div class="row"><button class="btn main" id="mic">Проверить произношение</button><button class="btn" id="rc">● Запись</button></div><div id="out"></div>
  <div class="row"><button class="btn" id="pv">← Назад</button><button class="btn" id="nx">Дальше →</button></div>
  <p class="mut">Процент — это насколько телефон понял тебя как корейца. 85% и выше — тебя поймёт и человек.</p>`;
  const $=id=>document.getElementById(id);
  $("pl").onclick=()=>say(p.ex,0.9);$("sl").onclick=()=>say(p.ex,0.6);
- $("rp").onclick=()=>{let k=0;const go3=()=>{if(k++<3){const u=new SpeechSynthesisUtterance(p.ex);u.lang="ko-KR";if(voice)u.voice=voice;u.rate=0.8;u.onend=()=>setTimeout(go3,2200);speechSynthesis.speak(u)}};speechSynthesis.cancel();go3()};
+ $("rp").onclick=()=>{let k=0;const go3=()=>{if(k++<3)say(p.ex,0.8,()=>setTimeout(go3,2200))};go3()};
  $("mic").onclick=()=>listen(p.ex,$("out"));$("rc").onclick=()=>record($("rc"),$("out"));
  $("nx").onclick=()=>{vi++;R.voice()};$("pv").onclick=()=>{vi=Math.max(0,vi-1);R.voice()}};
 
@@ -1002,6 +1045,7 @@ R.plan=()=>{app.innerHTML=`<h1>Система: с нуля до TOPIK 3–4</h1>
  <div class="step"><b class="t">Вечер</b><div><b>Голос, 10 минут.</b> Шэдоуинг 5 фраз: слушаешь, повторяешь как эхо, записываешь себя.</div></div>
  <div class="step"><b class="t">Вечер</b><div><b>Понятный корейский, 15 минут.</b> Смотришь видео для начинающих с простой речью и субтитрами. Незнакомые фразы выписываешь себе.</div></div>
  <div class="step"><b class="t">Вечер</b><div><b>Диктант, 5 минут.</b> Слышишь — пишешь по-корейски.</div></div>
+ <div class="step"><b class="t">Вечер</b><div><b>Пропись, 5–10 минут.</b> Пишешь от руки 5 слов или фраз: сначала обводишь по образцу, потом пишешь по памяти и сверяешь.</div></div>
  <h2>Этапы</h2>
  <div class="step"><b class="t">Месяц 1–2</b><div>В приложении около 750 частых слов начального уровня: при 15 в день это примерно 50 дней. Слова, которые слышишь на работе и в видео, добавляешь сам. Это уровень 1.</div></div>
  <div class="step"><b class="t">Месяц 3–6</b><div>Слова до 2 000, базовая грамматика по учебнику, короткие тексты. Это уровень 2.</div></div>
