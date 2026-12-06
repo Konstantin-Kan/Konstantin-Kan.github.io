@@ -842,7 +842,7 @@ const newLeft=()=>{const d=S.days[today()];return Math.max(0,S.newPerDay-(d?d.n:
 
 /* ---------- ГОЛОС: озвучка ---------- */
 let voice=null;
-function pickVoice(){const v=speechSynthesis.getVoices().filter(x=>/^ko/i.test(x.lang));voice=v.find(x=>/Yuna|Google|Sora|Heami/i.test(x.name))||v[0]||null}
+function pickVoice(){const v=speechSynthesis.getVoices().filter(x=>/^ko/i.test(x.lang));voice=v.find(x=>/Yuna|Юна|Sora|Heami/i.test(x.name))||v.find(x=>/Google/i.test(x.name))||v[0]||null}
 if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function say(t,rate){if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ko-KR";if(voice)u.voice=voice;u.rate=rate||0.85;speechSynthesis.speak(u)}
 
